@@ -70,6 +70,16 @@ export interface FormInterface<Data extends object = any> {
    * sub-forms).
    */
   validateOnChange?: boolean | number
+  /**
+   * Keeps what is typed in `localStorage` under this key, after a pause in
+   * the typing, and offers it back when the form is mounted again (see
+   * `draft` in the output of `useForm`). The draft is removed after a
+   * successful submission and by `reset()`. Sensitive inputs (`password`, or
+   * `sensitive: true`) are never stored.
+   */
+  draftKey?: string
+  /** The pause in ms before the draft is saved (default 1 s). */
+  draftDelay?: number
   errors?: string[]
   allowGeneratedValue?: boolean
   /**

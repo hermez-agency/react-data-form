@@ -5,6 +5,7 @@ import FormInputs from "@/form/component/form/FormInputs"
 import { FormContextOutput } from "@/form/hook/useForm"
 import FormProvider from "@/form/provider/FormProvider"
 import { FormDecorator } from "@/form/component/form/FormDecorator"
+import FormDraftNotice from "@/form/component/form/FormDraftNotice"
 import { FormHeader } from "@/form/component/form/FormHeader"
 
 const FormElement = (props: FormContextOutput & { className?: string }) => {
@@ -12,6 +13,7 @@ const FormElement = (props: FormContextOutput & { className?: string }) => {
     <FormProvider formContext={props}>
       <FormDecorator className={cn(props.form?.className, props.className)}>
         <FormHeader />
+        <FormDraftNotice />
         <FormInputs />
         <FormErrors />
         <FormSubmitAction />
