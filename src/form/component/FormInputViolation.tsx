@@ -2,6 +2,7 @@ import { FormInputInterface } from "@/form/FormInputInterface"
 import { memo } from "react"
 import { FieldError } from "@/ui/field"
 import ViolationInterface from "@/form/Violation"
+import { translate } from "react-mini-i18n"
 
 interface FormInputViolationPropsInterface {
   formInput?: FormInputInterface
@@ -12,6 +13,11 @@ function FormInputViolation({ formInput }: FormInputViolationPropsInterface) {
 
   return (
     <>
+      {formInput.validating && (
+        <p role="status" className="text-sm text-muted-foreground">
+          {translate("Checking…")}
+        </p>
+      )}
       {formInput?.violations?.map((msg, idx) => (
         <ViolationLine key={`${idx}-${msg}`} violation={msg} />
       ))}

@@ -22,6 +22,7 @@ export const fr: Record<TranslationKey, string> = {
   "This value should be less than or equal to {{max}}":
     "Cette valeur doit être inférieure ou égale à {{max}}",
   "Invalid value": "Valeur invalide",
+  "Checking…": "Vérification…",
   "Add a block": "Ajouter un bloc",
   "Pick the shape this entry takes.": "Choisissez la forme de ce bloc.",
   Drag: "Déplacer",

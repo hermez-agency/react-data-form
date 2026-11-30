@@ -36,6 +36,22 @@ export interface FormInputInterface<Value = any, Data extends object = any> {
    */
   validator?: (value: Value, data?: any) => Value | void
   /**
+   * Asks the API about the value ("is this email free?"): resolves to the
+   * error message, or to `null` when the value is fine. Called once the typing
+   * pauses (`validateAsyncDelay`), and only when the other checks pass and the
+   * value is not empty; an answer that arrives after a more recent edit is
+   * ignored. A submission waits for the check in progress. A rejection (network
+   * failure) shows no error: the server has the last word.
+   */
+  validateAsync?: (value: Value, data?: any) => Promise<string | null | void>
+  /** Pause in ms before `validateAsync` runs (default 500). */
+  validateAsyncDelay?: number
+  /**
+   * Set by the form while `validateAsync` is waiting to run or running, which
+   * shows the "Checking…" indicator. Not to be declared.
+   */
+  validating?: boolean
+  /**
    * Overrides the form's `validateOnChange` for this field: `true` (the form's
    * pause), a number of milliseconds, or `false` to not validate it while
    * typing.
