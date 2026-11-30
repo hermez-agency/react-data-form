@@ -2,6 +2,8 @@
 
 # react-data-form
 
+[![CI](https://github.com/hermez-agency/react-data-form/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/hermez-agency/react-data-form/actions/workflows/ci.yml)
+
 [Documentation & live demos](https://hermez.dev/react-data-form/)
 
 Data-driven React forms: you describe a form as an object, the library renders
