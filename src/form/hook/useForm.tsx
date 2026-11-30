@@ -20,6 +20,7 @@ import useDebounceCallback from "@/internal/hook/useDebounceCallback"
 import { BooleanStateInterface, useBoolean } from "@/internal/hook/useBoolean"
 import { useEffectCallback } from "@/internal/hook/useEffectCallback"
 import { FormContext } from "@/form/provider/FormContext"
+import { clearDraft, getDraftData, readDraft, writeDraft } from "@/form/utils/draft"
 import { createPubSub, Index } from "coooking-pubsub"
 import { translate } from "react-mini-i18n"
 
@@ -30,6 +31,18 @@ const VALIDATE_ON_CHANGE_DELAY = 1000
 function toDelay(setting: boolean | number | undefined, fallback?: number) {
   if (setting === true) return fallback ?? VALIDATE_ON_CHANGE_DELAY
   return typeof setting === "number" && setting >= 0 ? setting : undefined
+}
+
+const DRAFT_DELAY = 1000
+
+/** A draft saved by an earlier visit, waiting for the user's choice. */
+export interface FormDraftInterface<Data extends object = any> {
+  /** The values that were saved, sensitive inputs excluded. */
+  data: Partial<Data>
+  /** Puts the values in the form. The draft stays stored until a submission. */
+  restore: () => void
+  /** Deletes the draft. */
+  discard: () => void
 }
 
 export interface UseFormParams<Data extends object = any> {
@@ -110,6 +123,11 @@ export interface FormContextOutput<Data extends object = any> {
    * `originalData` is left as it is.
    */
   reset: () => void
+  /**
+   * The draft saved by an earlier visit (`form.draftKey`), until it is
+   * restored or discarded. While it is offered, new edits are not saved.
+   */
+  draft?: FormDraftInterface<Data>
 }
 
 /**
@@ -155,6 +173,8 @@ export default function useForm<Data extends object = object>({
   // The values of originalData as the form shows them, defaults included:
   // what isDirty compares against and reset() goes back to.
   const [pristineData, setPristineData] = useState<Data>(currentForm.data)
+  const pristineRef = useRef(pristineData)
+  pristineRef.current = pristineData
 
   // Validation while typing. The sequence number of a field changes with each
   // edit: an answer of an asynchronous validator is only kept while its number
@@ -168,6 +188,34 @@ export default function useForm<Data extends object = object>({
   const editedInputs = useRef(new Set<string>())
   const waitingInputs = useRef(new Set<string>())
   const timers = useRef(new Map<string, ReturnType<typeof setTimeout>>())
+
+  const draftKey = currentForm.draftKey
+  const [savedDraft, setSavedDraft] = useState<Partial<Data>>()
+  const draftTimer = useRef<ReturnType<typeof setTimeout>>(undefined)
+  const draftOffered = useRef(false)
+
+  const cancelDraftSave = () => clearTimeout(draftTimer.current)
+
+  const removeDraft = () => {
+    cancelDraftSave()
+    if (draftKey) clearDraft(draftKey)
+    draftOffered.current = false
+    setSavedDraft(undefined)
+  }
+
+  const scheduleDraftSave = () => {
+    if (!draftKey || draftOffered.current) return
+
+    cancelDraftSave()
+    draftTimer.current = setTimeout(() => {
+      // Back to the initial values: nothing left to keep
+      if (isDeepEqual(latestForm.current.data, pristineRef.current)) {
+        clearDraft(draftKey)
+      } else {
+        writeDraft(draftKey, getDraftData(latestForm.current))
+      }
+    }, currentForm.draftDelay ?? DRAFT_DELAY)
+  }
 
   const commitForm = (nextForm: FormBuiltInterface<Data>) => {
     latestForm.current = nextForm
@@ -192,6 +240,7 @@ export default function useForm<Data extends object = object>({
     if (valueChanged) {
       editedInputs.current.add(formInput.name!)
       scheduleValidation(formInput.name!)
+      scheduleDraftSave()
     }
 
     // "Saved" no longer describes the values once one of them changes
@@ -346,6 +395,32 @@ export default function useForm<Data extends object = object>({
     return () => pendingTimers.forEach(clearTimeout)
   }, [])
 
+  useEffect(() => cancelDraftSave, [])
+
+  // A draft left by an earlier visit is offered once, on mount
+  useEffect(() => {
+    if (!draftKey) return
+    const stored = readDraft<Data>(draftKey)
+    if (!stored) return
+    draftOffered.current = true
+    setSavedDraft(stored)
+  }, [draftKey])
+
+  // Offered once the data is loaded: restoring earlier would be overwritten by it
+  const draft: FormDraftInterface<Data> | undefined =
+    savedDraft && isReady
+      ? {
+          data: savedDraft,
+          restore: () => {
+            draftOffered.current = false
+            setSavedDraft(undefined)
+            updateFormData(savedDraft)
+            scheduleDraftSave()
+          },
+          discard: removeDraft,
+        }
+      : undefined
+
   const validate = () => {
     serverViolations.current.clear()
     const validatedForm = commitForm(validateForm(latestForm.current))
@@ -420,6 +495,7 @@ export default function useForm<Data extends object = object>({
       originalData: { ...latestForm.current.originalData, ...submittedData },
     })
     setPristineData(savedData)
+    removeDraft()
 
     isLoading.setFalse()
     setSubmitResult({ status: "success" })
@@ -506,6 +582,7 @@ export default function useForm<Data extends object = object>({
     submitErrors.current = undefined
     serverViolations.current.clear()
     editedInputs.current.clear()
+    removeDraft()
     setSubmitResult(undefined)
 
     onChange?.(updatedForm.data, updatedForm)
@@ -553,5 +630,6 @@ export default function useForm<Data extends object = object>({
     registerSubForm,
     isDirty,
     reset,
+    draft,
   }
 }

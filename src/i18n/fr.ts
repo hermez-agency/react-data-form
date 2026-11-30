@@ -13,6 +13,9 @@ export const fr: Record<TranslationKey, string> = {
   Saved: "Enregistré",
   "The form is invalid": "Le formulaire est invalide",
   "Unable to load the data": "Impossible de charger les données",
+  "An unsaved draft was found.": "Un brouillon non enregistré a été trouvé.",
+  "Restore the draft": "Restaurer le brouillon",
+  "Discard the draft": "Abandonner le brouillon",
   "This field is required": "Ce champ est obligatoire",
   "This value should be greater than or equal to {{min}}":
     "Cette valeur doit être supérieure ou égale à {{min}}",

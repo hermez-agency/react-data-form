@@ -12,6 +12,9 @@ export const translationKeys = [
   "Saved",
   "The form is invalid",
   "Unable to load the data",
+  "An unsaved draft was found.",
+  "Restore the draft",
+  "Discard the draft",
   // Validation
   "This field is required",
   "This value should be greater than or equal to {{min}}",

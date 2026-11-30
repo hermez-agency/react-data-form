@@ -47,6 +47,11 @@ export interface FormInputInterface<Value = any, Data extends object = any> {
    */
   dependsOn?: string[]
   type?: string | "hidden"
+  /**
+   * Keeps the value out of the draft saved with `draftKey`. Defaults to `true`
+   * for a `password` input.
+   */
+  sensitive?: boolean
   // Todo : merge default value to default Value in the same property
   defaultValue?: Value | ((value: Value | any) => any)
   value?: Value
