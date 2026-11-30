@@ -20,6 +20,7 @@ export const translationKeys = [
   "This value should be greater than or equal to {{min}}",
   "This value should be less than or equal to {{max}}",
   "Invalid value",
+  "Checking…",
   // FormArrayInputController and its palette
   "Add a block",
   "Pick the shape this entry takes.",

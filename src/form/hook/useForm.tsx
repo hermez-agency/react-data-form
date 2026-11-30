@@ -9,11 +9,11 @@ import { updateForm } from "@/form/utils/updateForm"
 import { upsertForm } from "@/form/utils/upsertForm"
 import { getDataFromForm } from "@/form/utils/getDataFromForm"
 import { addErrorFromViolations } from "@/form/utils/addErrorFromViolations"
-import { validateFormInput } from "@/form/utils/validateFormInput"
+import { isEmptyValue, validateFormInput } from "@/form/utils/validateFormInput"
 import getFormInputInForm from "@/form/utils/getFormInputInForm"
 import getFormInputsFromForm from "@/form/utils/getFormInputsFromForm"
 import { isFormInputHidden } from "@/form/utils/isFormInputHidden"
-import ViolationInterface from "@/form/Violation"
+import ViolationInterface, { createViolation } from "@/form/Violation"
 import { getFormConfig } from "@/form/FormConfig"
 import { isDeepEqual } from "@/internal/utils/object/isDeepEqual"
 import useDebounceCallback from "@/internal/hook/useDebounceCallback"
@@ -26,6 +26,8 @@ import { translate } from "react-mini-i18n"
 
 // Pause in the typing before a `validateOnChange: true` field is validated
 const VALIDATE_ON_CHANGE_DELAY = 1000
+// Pause in the typing before a `validateAsync` is called
+const VALIDATE_ASYNC_DELAY = 500
 
 /** The pause in ms a `validateOnChange` setting stands for, if it is on. */
 function toDelay(setting: boolean | number | undefined, fallback?: number) {
@@ -188,6 +190,13 @@ export default function useForm<Data extends object = object>({
   const editedInputs = useRef(new Set<string>())
   const waitingInputs = useRef(new Set<string>())
   const timers = useRef(new Map<string, ReturnType<typeof setTimeout>>())
+  // `validateAsync` checks: one debounce and one sequence number per field, and
+  // the check in flight, which a submission waits for
+  const asyncTimers = useRef(new Map<string, ReturnType<typeof setTimeout>>())
+  const asyncSequences = useRef(new Map<string, number>())
+  const asyncRuns = useRef(new Map<string, Promise<void>>())
+  // The answer of `validateAsync` kept for a value: put back after `validate()`
+  const asyncAnswers = useRef(new Map<string, { value: unknown; message: string }>())
 
   const draftKey = currentForm.draftKey
   const [savedDraft, setSavedDraft] = useState<Partial<Data>>()
@@ -241,6 +250,7 @@ export default function useForm<Data extends object = object>({
       editedInputs.current.add(formInput.name!)
       scheduleValidation(formInput.name!)
       scheduleDraftSave()
+      scheduleAsyncValidation(formInput.name!)
     }
 
     // "Saved" no longer describes the values once one of them changes
@@ -296,7 +306,10 @@ export default function useForm<Data extends object = object>({
       const input = getFormInputInForm(revised, inputName)
       if (!input?.violations?.length) return
 
-      if (serverViolations.current.delete(inputName)) {
+      if (
+        serverViolations.current.delete(inputName) ||
+        (inputName === name && asyncAnswers.current.delete(inputName))
+      ) {
         revised = withViolations(revised, inputName, [])
         return
       }
@@ -390,9 +403,105 @@ export default function useForm<Data extends object = object>({
     )
   }
 
+  const setValidating = (name: string, validating: boolean) => {
+    const current = getFormInputInForm(latestForm.current, name)
+    if (!current || !!current.validating === validating) return
+    commitForm(updateFormByFormInput<Data>(latestForm.current, { name, validating }))
+  }
+
+  /** Calls `validateAsync` of the field now, and shows its answer unless it went stale. */
+  const runAsyncValidation = (name: string): Promise<void> => {
+    clearTimeout(asyncTimers.current.get(name))
+    asyncTimers.current.delete(name)
+
+    const form = latestForm.current
+    const input = getFormInputInForm(form, name)
+    const sequence = asyncSequences.current.get(name)
+    const { validateAsync, value } = input ?? {}
+
+    if (
+      !input ||
+      !validateAsync ||
+      isEmptyValue(value) ||
+      isFormInputHidden(input, form) ||
+      validateFormInput(input, name, form.data).violations.length
+    ) {
+      setValidating(name, false)
+      return Promise.resolve()
+    }
+
+    const run = (async () => {
+      let message: string | null | void = null
+      try {
+        message = await validateAsync(value, form.data)
+      } catch {
+        // No answer: nothing to blame the user for
+      }
+      // A later edit made this answer stale
+      if (asyncSequences.current.get(name) !== sequence) return
+
+      asyncRuns.current.delete(name)
+      if (!message) {
+        asyncAnswers.current.delete(name)
+        commitForm(
+          updateFormByFormInput<Data>(latestForm.current, {
+            name,
+            validating: false,
+          })
+        )
+        return
+      }
+      asyncAnswers.current.set(name, { value, message })
+      commitForm(
+        updateFormByFormInput<Data>(latestForm.current, {
+          name,
+          validating: false,
+          violations: [createViolation({ propertyPath: name, message })],
+        })
+      )
+    })()
+    asyncRuns.current.set(name, run)
+
+    return run
+  }
+
+  const scheduleAsyncValidation = (name: string) => {
+    const input = getFormInputInForm(latestForm.current, name)
+    if (!input?.validateAsync) return
+
+    // Whatever was asked before is stale from now on
+    asyncSequences.current.set(name, (asyncSequences.current.get(name) ?? 0) + 1)
+    asyncRuns.current.delete(name)
+    clearTimeout(asyncTimers.current.get(name))
+    asyncTimers.current.set(
+      name,
+      setTimeout(
+        () => void runAsyncValidation(name),
+        input.validateAsyncDelay ?? VALIDATE_ASYNC_DELAY
+      )
+    )
+    setValidating(name, true)
+  }
+
+  /** Waits for the `validateAsync` checks waiting for their pause or in flight. */
+  const settleAsyncValidations = async () => {
+    await Promise.all(
+      [...new Set([...asyncTimers.current.keys(), ...asyncRuns.current.keys()])].map(
+        (name) =>
+          asyncTimers.current.has(name)
+            ? runAsyncValidation(name)
+            : asyncRuns.current.get(name)
+      )
+    )
+  }
+
   useEffect(() => {
     const pendingTimers = timers.current
-    return () => pendingTimers.forEach(clearTimeout)
+    const pendingAsyncTimers = asyncTimers.current
+    return () => {
+      pendingTimers.forEach(clearTimeout)
+      pendingAsyncTimers.forEach(clearTimeout)
+    }
   }, [])
 
   useEffect(() => cancelDraftSave, [])
@@ -421,9 +530,27 @@ export default function useForm<Data extends object = object>({
         }
       : undefined
 
+  // validateForm only knows the synchronous checks: the answers of
+  // `validateAsync` still true of the current values are put back
+  const keepAsyncAnswers = (form: FormBuiltInterface<Data>) => {
+    let kept = form
+    asyncAnswers.current.forEach(({ value, message }, name) => {
+      const input = getFormInputInForm(kept, name)
+      if (!input || input.violations?.length || !isDeepEqual(input.value, value)) {
+        return
+      }
+      kept = withViolations(kept, name, [
+        createViolation({ propertyPath: name, message }),
+      ])
+    })
+    return kept
+  }
+
   const validate = () => {
     serverViolations.current.clear()
-    const validatedForm = commitForm(validateForm(latestForm.current))
+    const validatedForm = commitForm(
+      keepAsyncAnswers(validateForm(latestForm.current))
+    )
 
     // Every sub-form runs, so that each one shows its own violations
     const subFormsValid = [...subForms.current]
@@ -443,6 +570,11 @@ export default function useForm<Data extends object = object>({
   const handleSubmit = async () => {
     isLoading.setTrue()
     setSubmitResult(undefined)
+
+    // Only waits when a check is going on: the validation stays synchronous otherwise
+    if (asyncTimers.current.size || asyncRuns.current.size) {
+      await settleAsyncValidations()
+    }
 
     if (!validate()) {
       isLoading.setFalse()

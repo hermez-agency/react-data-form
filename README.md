@@ -160,6 +160,25 @@ for the pause. Submission still validates everything (it does not wait for
 asynchronous validators), and the violations your API returns stay under their
 field until that field is edited.
 
+### Check a value with the API
+
+`validateAsync(value, data)` asks the API about a value that only it can judge
+(an email already taken) and resolves to the error message, or to `null`:
+
+```ts
+email: {
+  validateAsync: async (value) =>
+    (await isEmailTaken(value)) ? "Already taken" : null,
+  validateAsyncDelay: 500, // pause in ms after the last keystroke (default 500)
+}
+```
+
+It runs once the typing pauses, only when the other checks pass and the value is
+not empty; an answer that arrives after a more recent edit is ignored. The field
+shows "Checking…" (`formInput.validating`) meanwhile, and a submission waits for
+the check in progress. A rejected call shows no error: the API still has the last
+word on submission.
+
 ### Translation
 
 Labels go through
