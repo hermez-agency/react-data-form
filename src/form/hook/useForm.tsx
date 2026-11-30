@@ -328,11 +328,23 @@ export default function useForm<Data extends object = object>({
         revised.data
       )
       if (!violations.length && !pending) {
-        revised = withViolations(revised, inputName, [])
+        revised = withViolations(
+          revised,
+          inputName,
+          keptAsyncViolations(input, inputName)
+        )
       }
     })
 
     return revised
+  }
+
+  /** The answer of `validateAsync` still true of the current value, as violations. */
+  const keptAsyncViolations = (input: FormInputInterface, name: string) => {
+    const answer = asyncAnswers.current.get(name)
+    return answer && isDeepEqual(input.value, answer.value)
+      ? [createViolation({ propertyPath: name, message: answer.message })]
+      : []
   }
 
   const validateEdited = (names: string[]) => {
@@ -345,7 +357,12 @@ export default function useForm<Data extends object = object>({
         if (!input || getValidationDelay(form, name) === undefined) return
 
         const sequence = sequences.current.get(name)
-        const { violations, pending } = validateFormInput(input, name, form.data)
+        const checked = validateFormInput(input, name, form.data)
+        const { pending } = checked
+        // The answer of validateAsync is not the business of these checks
+        const violations = checked.violations.length
+          ? checked.violations
+          : keptAsyncViolations(input, name)
 
         if (!pending) {
           commitForm(withViolations(latestForm.current, name, violations))

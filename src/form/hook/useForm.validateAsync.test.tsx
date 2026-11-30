@@ -151,4 +151,48 @@ describe("useForm validateAsync", () => {
     expect(input("a").validating).toBe(false)
     expect(input("b").validating).toBe(false)
   })
+
+  it("keeps the message when validateOnChange validates the field afterwards", async () => {
+    const { type, input } = setup({
+      form: {
+        validateOnChange: true,
+        inputs: {
+          email: { validateAsync: async () => "Already taken" },
+          other: {},
+        },
+      },
+      data: { email: "", other: "" },
+    })
+
+    type("email", "a@x.io")
+    await act(() => vi.advanceTimersByTimeAsync(600))
+    expect(input("email").violations).toHaveLength(1)
+
+    // The pause of validateOnChange (1 s) ends after the answer
+    await act(() => vi.advanceTimersByTimeAsync(1500))
+    expect(input("email").violations?.map((v) => v.message)).toEqual([
+      "Already taken",
+    ])
+  })
+
+  it("keeps the message when a field it is a dependency of is edited", async () => {
+    const { type, input } = setup({
+      form: {
+        validateOnChange: true,
+        inputs: {
+          email: { validateAsync: async () => "Already taken" },
+          confirm: { dependsOn: ["email"] },
+        },
+      },
+      data: { email: "", confirm: "" },
+    })
+
+    type("email", "a@x.io")
+    await act(() => vi.advanceTimersByTimeAsync(2500))
+    type("confirm", "x")
+    await act(() => vi.advanceTimersByTimeAsync(2000))
+    expect(input("email").violations?.map((v) => v.message)).toEqual([
+      "Already taken",
+    ])
+  })
 })
