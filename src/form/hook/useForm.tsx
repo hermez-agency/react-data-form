@@ -584,7 +584,22 @@ export default function useForm<Data extends object = object>({
     }
   }
 
+  // A ref, not `isLoading`: the state only updates after the render, so a
+  // second click in the same tick would still find the form idle.
+  const isSubmitting = useRef(false)
+
+  // Ignores a submission that arrives while another one is still running
   const handleSubmit = async () => {
+    if (isSubmitting.current) return
+    isSubmitting.current = true
+    try {
+      return await runSubmit()
+    } finally {
+      isSubmitting.current = false
+    }
+  }
+
+  const runSubmit = async () => {
     isLoading.setTrue()
     setSubmitResult(undefined)
 
