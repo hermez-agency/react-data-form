@@ -1,5 +1,17 @@
 # react-data-form
 
+## 0.7.0
+
+### Minor Changes
+
+- a6ecd8b: Brouillon automatique : avec `draftKey` sur le formulaire, la saisie est gardée en `localStorage` après une courte pause (`draftDelay`, 1 s par défaut). Au retour, `FormElement` propose de restaurer ou d'abandonner le brouillon (`draft` dans le retour de `useForm`). Il est supprimé après un envoi réussi et par `reset()`. Les champs `password`, ou marqués `sensitive: true`, ne sont jamais stockés.
+- 7368aeb: Validation asynchrone par champ : un input peut déclarer `validateAsync(value, data)`, qui renvoie un message d'erreur ou `null` (« cet email est-il déjà pris ? »). L'appel est retardé après la dernière frappe (`validateAsyncDelay`, 500 ms par défaut), les réponses périmées sont ignorées, le champ affiche « Vérification… » pendant la vérification (`formInput.validating`, nouvelle clé de traduction `Checking…`) et la soumission attend la vérification en cours.
+- d3384f3: Sécurité (XSS) : le Wysiwyg nettoie aussi la valeur qu'il émet, en plus de la valeur initiale, du HTML collé et de l'affichage en lecture (`WysiwygReader`). Les balises `<script>`, les attributs `on*` et les liens `javascript:` n'arrivent donc plus dans les données du formulaire. Le nettoyage passe par un nouveau port optionnel `sanitizeHtml` de `configurePorts` : une fonction le remplace (DOMPurify, par exemple), `false` le désactive. Conséquence visible : les classes de style que l'éditeur ajoute aux liens et aux images ne figurent plus dans la valeur émise.
+
+### Patch Changes
+
+- 866d2ab: Une soumission qui arrive pendant qu'une autre est encore en cours (double clic, Entrée répétée) est ignorée : `onSubmit` n'est appelé qu'une fois, et le bouton submit reste désactivé avec `aria-busy` pendant l'envoi.
+
 ## 0.6.0
 
 ### Minor Changes
