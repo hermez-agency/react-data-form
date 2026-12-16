@@ -6,13 +6,16 @@
 @source "../../src";
 @source "./";
 
-/* The site is light only: the components' `dark:` variant depends on a `.dark`
-   class that is never set, not on the system setting. */
+/* The components' `dark:` variant depends on the `.dark` class, which the script
+   in index.html sets from the system setting. */
 @custom-variant dark (&:is(.dark *));
 
 @layer base {
   :root {
     color-scheme: light;
+  }
+  .dark {
+    color-scheme: dark;
   }
   html {
     scroll-behavior: smooth;
