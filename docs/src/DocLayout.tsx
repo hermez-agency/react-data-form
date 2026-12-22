@@ -15,17 +15,16 @@ export function DocLayout({ children }: { children: ReactNode }) {
   return (
     <div className="mx-auto flex min-h-full max-w-6xl gap-8 px-4 lg:px-8">
       <nav className="hidden lg:sticky lg:top-0 lg:block lg:h-screen lg:w-56 lg:shrink-0 lg:py-14">
-        <a
-          href={pageHref("overview")}
-          className="font-semibold tracking-tight"
-        >
+        <a href={pageHref("overview")} className="font-semibold tracking-tight">
           react-data-form
         </a>
         <p className="mt-1 text-xs text-muted-foreground">
           Every example below runs
         </p>
 
-        <ul className="mt-6 space-y-1 text-sm">
+        {/* Brand Assets styles the entries of a sidebar menu, the active one
+            included, off these two attributes (hermez.css). */}
+        <ul data-slot="sidebar-menu" className="mt-6 space-y-1 text-sm">
           {pages.map((item) => {
             const href = pageHref(item.id)
             const active = item.id === current
@@ -35,11 +34,11 @@ export function DocLayout({ children }: { children: ReactNode }) {
               <li key={item.id}>
                 <a
                   href={href}
+                  data-active={active || undefined}
+                  aria-current={active ? "page" : undefined}
                   className={cn(
-                    "flex items-center gap-2 rounded-md px-2 py-1.5 transition-colors",
-                    active
-                      ? "bg-accent font-medium text-accent-foreground"
-                      : "text-muted-foreground hover:text-foreground"
+                    "flex items-center gap-2 rounded-lg px-2 py-1.5",
+                    active ? "font-medium" : "text-muted-foreground"
                   )}
                 >
                   {Icon && <Icon className="size-4 shrink-0" />}
@@ -101,13 +100,7 @@ export function Section({
   )
 }
 
-export function PageHeader({
-  title,
-  intro,
-}: {
-  title: string
-  intro: ReactNode
-}) {
+export function PageHeader({ title, intro }: { title: string; intro: ReactNode }) {
   return (
     <header className="mb-10">
       <h1 className="text-4xl font-semibold tracking-tight">{title}</h1>

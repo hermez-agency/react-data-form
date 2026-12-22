@@ -85,7 +85,7 @@ export const ColorInputController = ({
           value={color ?? "#000000"}
           onChange={(e) => pick(e.target.value)}
           required={formInput.required}
-          className="h-9 w-12 shrink-0 cursor-pointer rounded-md border bg-transparent p-1"
+          className="h-9 w-12 shrink-0 cursor-pointer rounded-lg border bg-transparent p-1"
         />
         <Input
           type="text"

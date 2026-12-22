@@ -35,6 +35,7 @@ pnpm run ci               # typecheck, lint, test, build, check:dist — dans ce
 
 pnpm run docs:dev          # site de démo (docs/), Vite
 pnpm run docs:build        # build du site de démo
+pnpm run docs:sync-brand   # reprend Brand Assets (docs/ et tokens de src/styles.css)
 ```
 
 Le site de doc (`docs/`) consomme la librairie directement depuis `src/`
@@ -78,6 +79,26 @@ sous-module doit être déclaré aux deux endroits (`src/<nom>/index.ts` et
   qu'elles portent chacune un singleton module (dictionnaire de traduction,
   registre de ressources) : ne jamais les repasser en dependencies, ça
   dupliquerait le singleton.
+
+## Brand Assets
+
+`pnpm run docs:sync-brand` (`scripts/sync-brand-assets.mjs`) lit le registry
+publié de `hermez-agency/brand-assets` : il réécrit `docs/src/hermez.css` (ne
+pas l'éditer, son en-tête nomme le commit repris), remet les tokens déjà
+déclarés par `src/styles.css` aux valeurs du registry, et rapporte les icônes et
+la card du projet. Écarts gardés, à la main :
+
+- `src/styles.css` est la feuille publiée : tokens en `@layer base` pour que
+  ceux de l'intégrateur gagnent, aucune police embarquée, aucune règle sur ses
+  titres ni sur `body`.
+- `--destructive-foreground` en sombre et `--warning-foreground` sont à la
+  librairie (le registry ne les déclare pas, et du blanc sur `#ff6b6b` est sous
+  3:1) ; `docs/src/styles.css` redéfinit le premier après `hermez.css`.
+- Les boutons `success`, `info`, `glory`, `warning` de `src/ui/button.tsx` sont
+  des variantes pleines propres à la librairie.
+
+La doc est sombre par défaut, sans suivre `prefers-color-scheme` ; un choix
+« clair » gardé sous `hermez-theme` est respecté.
 
 ## Pièges connus
 

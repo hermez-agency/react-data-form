@@ -73,12 +73,22 @@ function ThemeToggle() {
     document.documentElement.classList.toggle("dark", dark)
   }, [dark])
 
+  // The choice is kept for the next visit: index.html reads it back.
+  const toggle = () => {
+    try {
+      localStorage.setItem("hermez-theme", dark ? "light" : "dark")
+    } catch {
+      // Storage refused: the choice only holds for this page.
+    }
+    setDark(!dark)
+  }
+
   const Icon = dark ? Sun : Moon
 
   return (
     <button
       type="button"
-      onClick={() => setDark((current) => !current)}
+      onClick={toggle}
       className="mb-10 inline-flex items-center gap-2 rounded-md border border-border px-3 py-1.5 text-sm text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground"
     >
       <Icon className="size-4" />

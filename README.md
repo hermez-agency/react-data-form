@@ -77,6 +77,24 @@ palette:
 @import "react-data-form/styles.css";
 ```
 
+The components also write `data-horizontal:` and `data-vertical:` classes (the
+separator's and the slider's sizes). That stylesheet declares both variants, and
+so does shadcn's `shadcn/tailwind.css`; if your theme has neither, add them, or
+the separators stay invisible:
+
+```css
+@custom-variant data-horizontal {
+  &:where([data-orientation="horizontal"]) {
+    @slot;
+  }
+}
+@custom-variant data-vertical {
+  &:where([data-orientation="vertical"]) {
+    @slot;
+  }
+}
+```
+
 ## Configuration
 
 The library assumes no backend, no router and no visual identity. Those touch

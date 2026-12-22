@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" class="h-full">
+<html lang="en" class="h-full dark">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -17,16 +17,17 @@
       here — they would name the overview on every page. App writes them, with
       the title and descriptions of the page shown (siteUrl in src/pages).
     -->
+    <!--
+      Dark by default, whatever the system says (prefers-color-scheme is
+      ignored); a light choice saved by the reader is kept. Set before the first
+      paint so the page never flashes the light theme. The key is the one of
+      Brand Assets: hermez.dev is one origin, so a choice made there holds here.
+    -->
     <script>
-      // Follow the system colour scheme: the theme reads the .dark class.
-      (function () {
-        var query = matchMedia("(prefers-color-scheme: dark)")
-        function apply() {
-          document.documentElement.classList.toggle("dark", query.matches)
-        }
-        apply()
-        query.addEventListener("change", apply)
-      })()
+      try {
+        if (localStorage.getItem("hermez-theme") === "light")
+          document.documentElement.classList.remove("dark")
+      } catch (e) {}
     </script>
     <link rel="icon" type="image/svg+xml" href="/icon.svg" />
     <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
