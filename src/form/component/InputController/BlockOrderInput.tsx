@@ -40,7 +40,7 @@ export const BlockOrderInput = ({
   return (
     <label
       className={cn(
-        "flex h-7 items-center gap-0.5 rounded-full border border-border bg-background pr-1 pl-2 text-xs font-medium text-muted-foreground transition-colors focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/30",
+        "flex h-7 items-center gap-0.5 rounded-lg border border-border bg-background pr-1 pl-2 text-xs font-medium text-muted-foreground transition-colors focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/30",
         className
       )}
       title={label}
