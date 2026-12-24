@@ -1,0 +1,62 @@
+{
+  "items": [
+    "hermez",
+    "hermez-sync",
+    "badge",
+    "button",
+    "card",
+    "checkbox",
+    "cn",
+    "dialog",
+    "field",
+    "input",
+    "item",
+    "label",
+    "popover",
+    "select",
+    "separator"
+  ],
+  "style": "docs/src/hermez.css",
+  "tokens": ["src/styles.css"],
+  "visuals": {
+    "project": "react-data-form",
+    "files": ["icon.svg", "favicon-32.png", "favicon-180.png", "card.png"],
+    "to": "docs/public"
+  },
+  "format": "prettier --write",
+  "overrides": [
+    {
+      "file": "src/ui/button.tsx",
+      "reason": "Library's own solid variants (success, info, glory, warning), part of the look of react-data-form."
+    },
+    {
+      "file": "src/ui/checkbox.tsx",
+      "reason": "Performance fix (#90): no :has() before the styled element (group-has-disabled/field puts one there). Checked by src/stylesheet.test.ts. To upstream."
+    },
+    {
+      "file": "src/ui/field.tsx",
+      "reason": "Performance fix (#90): no :has() before the styled element. Checked by src/stylesheet.test.ts. To upstream."
+    },
+    {
+      "file": "src/ui/item.tsx",
+      "reason": "Performance fix (#90): no :has() before the styled element. Checked by src/stylesheet.test.ts. To upstream."
+    },
+    {
+      "file": "src/ui/input.tsx",
+      "reason": "Bug fix (#16): keeps the field's background and text colour when Chrome autofills it. To upstream."
+    },
+    {
+      "file": "src/ui/dialog.tsx",
+      "reason": "i18n: the library's translation keys are English (translate(\"Close\")), Brand Assets hardcodes the French key \"Fermer\"."
+    },
+    {
+      "reason": "src/styles.css is the published stylesheet: tokens in @layer base so that the integrator's win, no font shipped, no rule on headings or body."
+    },
+    {
+      "reason": "--warning-foreground, and --destructive-foreground at night, are the library's own (not declared by Brand Assets; white on #ff6b6b is under 3:1). docs/src/styles.css sets the latter again after hermez.css."
+    },
+    {
+      "reason": "docs/src/styles.css mixes the active menu item's tint over --card: over the page, the orange label is at 4.3:1 in light."
+    }
+  ]
+}

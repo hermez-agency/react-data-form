@@ -71,14 +71,15 @@
     "lint:fix": "eslint . --fix",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "ci": "pnpm run typecheck && pnpm run lint && pnpm run test --coverage && pnpm run build && pnpm run check:dist",
+    "ci": "pnpm run brand:check && pnpm run typecheck && pnpm run lint && pnpm run test --coverage && pnpm run build && pnpm run check:dist",
     "changeset": "changeset",
     "release": "pnpm run build && changeset publish",
     "prepublishOnly": "pnpm run build",
     "docs:dev": "vite --config docs/vite.config.ts",
     "docs:build": "vite build --config docs/vite.config.ts",
     "docs:preview": "vite preview --config docs/vite.config.ts",
-    "docs:sync-brand": "node scripts/sync-brand-assets.mjs"
+    "brand:sync": "node scripts/brand-sync.mjs sync",
+    "brand:check": "node scripts/brand-sync.mjs check"
   },
   "peerDependencies": {
     "react": "^19.0.0",

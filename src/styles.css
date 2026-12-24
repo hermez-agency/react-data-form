@@ -11,7 +11,7 @@
  *   Hermez design system's "Orbite" theme (cool, slightly blue neutrals, orange
  *   primary, tight 0.375rem corners), light and `.dark` (a night-blue
  *   background). Its values are brought up to Brand Assets' by
- *   `pnpm run docs:sync-brand`, and sit in `@layer base`, so any variable you
+ *   `pnpm run brand:sync`, and sit in `@layer base`, so any variable you
  *   declare yourself wins:
  *
  *     @import "tailwindcss";
