@@ -12,3 +12,14 @@ jobs:
       test-command: pnpm run test --coverage
       # Lazy chunks (emoji dataset) must not be imported statically by an entry
       extra-command: pnpm run check:dist
+
+  brand:
+    # Fails when a file taken from Brand Assets no longer matches
+    # brand-assets.lock.json; needs neither the dependencies nor a token.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node scripts/brand-sync.mjs check

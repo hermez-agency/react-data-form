@@ -31,11 +31,12 @@ pnpm run test          # vitest run
 pnpm run lint           # eslint .
 pnpm run typecheck       # tsc --noEmit
 pnpm run check:dist       # après build : aucune entrée n'importe statiquement emojiData
-pnpm run ci               # typecheck, lint, test, build, check:dist — dans cet ordre (CI)
+pnpm run ci               # brand:check, typecheck, lint, test, build, check:dist — dans cet ordre (CI)
 
 pnpm run docs:dev          # site de démo (docs/), Vite
 pnpm run docs:build        # build du site de démo
-pnpm run docs:sync-brand   # reprend Brand Assets (docs/ et tokens de src/styles.css)
+pnpm run brand:sync         # reprend Brand Assets (composants, style du site, tokens, favicons)
+pnpm run brand:check        # échoue si une copie a dérivé de brand-assets.lock.json (CI)
 ```
 
 Le site de doc (`docs/`) consomme la librairie directement depuis `src/`
@@ -82,20 +83,20 @@ sous-module doit être déclaré aux deux endroits (`src/<nom>/index.ts` et
 
 ## Brand Assets
 
-`pnpm run docs:sync-brand` (`scripts/sync-brand-assets.mjs`) lit le registry
-publié de `hermez-agency/brand-assets` : il réécrit `docs/src/hermez.css` (ne
-pas l'éditer, son en-tête nomme le commit repris), remet les tokens déjà
-déclarés par `src/styles.css` aux valeurs du registry, et rapporte les icônes et
-la card du projet. Écarts gardés, à la main :
+Brand Assets est la source des composants communs de `src/ui` et du style. Son
+outil, `scripts/brand-sync.mjs` (item `@hermez/hermez-sync`, ne pas le
+modifier), reprend ce que `brand-assets.json` choisit : les composants, le style
+du site (`docs/src/hermez.css`, ne pas l'éditer), les valeurs des tokens déjà
+déclarés par `src/styles.css`, les favicons et la card. `brand-assets.lock.json`
+note la révision reprise ; les deux fichiers se versionnent.
 
-- `src/styles.css` est la feuille publiée : tokens en `@layer base` pour que
-  ceux de l'intégrateur gagnent, aucune police embarquée, aucune règle sur ses
-  titres ni sur `body`.
-- `--destructive-foreground` en sombre et `--warning-foreground` sont à la
-  librairie (le registry ne les déclare pas, et du blanc sur `#ff6b6b` est sous
-  3:1) ; `docs/src/styles.css` redéfinit le premier après `hermez.css`.
-- Les boutons `success`, `info`, `glory`, `warning` de `src/ui/button.tsx` sont
-  des variantes pleines propres à la librairie.
+- Un écart voulu se déclare dans `brand-assets.json` (`overrides`, avec sa
+  raison) : sans cela `brand:check` échoue, et `brand:sync` refuse d'écraser.
+- Un fichier en écart n'est plus mis à jour : quand `brand:check` annonce une
+  nouvelle version de son item, reporter les changements à la main.
+- Les autres composants de `src/ui` (calendar, switch, slider, Wysiwyg…) sont
+  propres à la librairie.
+- Un nouveau composant commun s'ajoute à `items`, puis `pnpm run brand:sync`.
 
 La doc est sombre par défaut, sans suivre `prefers-color-scheme` ; un choix
 « clair » gardé sous `hermez-theme` est respecté.
